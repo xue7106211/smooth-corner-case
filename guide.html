@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>平滑圆角算法 · 动态讲解说明书</title>
+    <link rel="stylesheet" href="/demo/guide.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <span class="eyebrow">Interactive Guide</span>
+        <h1>平滑圆角算法 · 动态讲解说明书</h1>
+        <p class="lead">
+          这份说明书直接调用 <code class="inline">src/core/smoothCorner.js</code> 里的真实函数，
+          拖动滑块即可实时看到公式数值、控制点位置和最终 SVG 路径如何一步步生成。
+          配合代码注释，帮你把 G2 连续圆角的几何原理彻底吃透。
+        </p>
+        <nav class="toc">
+          <a href="#intro">① 它解决什么问题</a>
+          <a href="#anatomy">② 一个圆角的解剖</a>
+          <a href="#formula">③ 公式实验室</a>
+          <a href="#collapse">④ 坍缩规则</a>
+          <a href="#mapping">⑤ 局部→全局坐标</a>
+          <a href="#path">⑥ SVG 路径逐步生成</a>
+          <a href="#code">⑦ 代码地图</a>
+        </nav>
+      </header>
+
+      <!-- ① 概念 -->
+      <section id="intro">
+        <h2><span class="step-no">1</span>它解决什么问题</h2>
+        <p class="sub">普通圆角 vs 平滑圆角，差别藏在「曲率」里。</p>
+        <div class="grid-2">
+          <div class="card">
+            <svg id="introStage" class="stage" viewBox="0 0 360 240" height="240"></svg>
+            <div class="legend">
+              <span><i style="background:#ff5a5f"></i> 普通圆角 (G1)</span>
+              <span><i style="background:#0a84ff"></i> 平滑圆角 (G2)</span>
+              <span><i class="dot" style="background:#00b386"></i> 圆弧↔贝塞尔 连接点</span>
+            </div>
+          </div>
+          <div class="card">
+            <p style="margin-top:0">
+              <strong>普通圆角</strong>是「直线 + 1/4 圆弧」。直线的曲率是 0，圆弧的曲率是
+              <code class="inline">1/R</code>，在连接点上曲率<strong>突然跳变</strong>——这就是 G1 连续
+              （只保证切线方向一致）。
+            </p>
+            <p>
+              <strong>平滑圆角</strong>在圆弧两端各插入一段<strong>三次贝塞尔曲线</strong>，
+              让曲率从 0 平滑爬升到 <code class="inline">1/R</code> 再降回 0，
+              做到 <strong>G2 连续</strong>（曲率也连续）。视觉上就是 iOS 图标那种「更顺、更高级」的圆角。
+            </p>
+            <ul class="clean">
+              <li><b>R</b>：期望的圆角半径</li>
+              <li><b>t</b>：平滑度 ∈ [0,1]，0=普通圆角，1=最平滑</li>
+              <li><b>ξ</b>(xi)：平滑因子，控制贝塞尔「吃掉」多少直线长度</li>
+            </ul>
+            <p class="note">
+              把右边那条蓝线和红线叠在一起看：两者都从同样的直边出发，但蓝线在进入圆弧前
+              <strong>提前、更柔和</strong>地开始弯曲。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ② 解剖 -->
+      <section id="anatomy">
+        <h2><span class="step-no">2</span>一个圆角的解剖：P4 → P3 → P2 → P1 → 圆弧</h2>
+        <p class="sub">放大单个角，看清 4 个控制点和圆弧是怎么排布的。拖动滑块观察它们移动。</p>
+        <div class="grid-2">
+          <div class="card">
+            <svg id="anatomyStage" class="stage" viewBox="0 0 360 320" height="340"></svg>
+            <div class="legend">
+              <span><i class="dot" style="background:#1a1d24"></i> 直角顶点(原点)</span>
+              <span><i class="dot" style="background:#0a84ff"></i> P1 圆弧起点</span>
+              <span><i class="dot" style="background:#5b3df5"></i> P2/P3/P4 贝塞尔</span>
+              <span><i class="dot" style="background:#00b386"></i> 圆心 Q(R,R)</span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="controls">
+              <label><span class="k">半径 R</span><input id="a_R" type="range" min="20" max="140" value="100" /><output id="a_R_o"></output></label>
+              <label><span class="k">平滑度 t</span><input id="a_t" type="range" min="0" max="1" step="0.01" value="1" /><output id="a_t_o"></output></label>
+              <label><span class="k">因子 ξ</span><input id="a_xi" type="range" min="0" max="2" step="0.01" value="1" /><output id="a_xi_o"></output></label>
+            </div>
+            <div class="toggles">
+              <label><input type="checkbox" id="a_showCircle" checked /> 显示参考圆</label>
+              <label><input type="checkbox" id="a_showHull" checked /> 显示控制多边形</label>
+              <label><input type="checkbox" id="a_showLabels" checked /> 显示点标签</label>
+            </div>
+            <p class="note">
+              沿直边方向（x 轴）的顺序是
+              <code class="inline">直边 → P4 → P3 → P2 → P1 → 圆弧</code>。
+              <strong>P4</strong> 是直线段真正结束的地方（距顶点 <code class="inline">R'</code>），
+              <strong>P1</strong> 是圆弧真正开始的切点。t 越大，P4 离顶点越远、贝塞尔段越长。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ③ 公式实验室 -->
+      <section id="formula">
+        <h2><span class="step-no">3</span>公式实验室：每个变量都看得见</h2>
+        <p class="sub">这里直接调用 <code class="inline">computeCornerSide(R, t, ξ)</code>，逐项展示注释里那组公式的当前数值。</p>
+        <div class="grid-2">
+          <div class="card">
+            <div class="controls">
+              <label><span class="k">半径 R</span><input id="f_R" type="range" min="20" max="140" value="100" /><output id="f_R_o"></output></label>
+              <label><span class="k">平滑度 t</span><input id="f_t" type="range" min="0" max="1" step="0.01" value="1" /><output id="f_t_o"></output></label>
+              <label><span class="k">因子 ξ</span><input id="f_xi" type="range" min="0" max="2" step="0.01" value="1" /><output id="f_xi_o"></output></label>
+            </div>
+            <div class="formulas" id="f_table">
+              <div class="row"><span class="sym">θ</span><span class="exp">π·t/4 圆心角</span><span class="val" id="f_theta"></span></div>
+              <div class="row"><span class="sym">p</span><span class="exp">R(1−tan(θ/2)) = P2.x</span><span class="val" id="f_p"></span></div>
+              <div class="row"><span class="sym">m</span><span class="exp">R(1−sinθ) = P1.x</span><span class="val" id="f_m"></span></div>
+              <div class="row"><span class="sym">n</span><span class="exp">R(1−cosθ) = P1.y</span><span class="val" id="f_n"></span></div>
+              <div class="row"><span class="sym">x</span><span class="exp">|P2P3|</span><span class="val" id="f_x"></span></div>
+              <div class="row"><span class="sym">k</span><span class="exp">y/x 比例系数</span><span class="val" id="f_k"></span></div>
+              <div class="row"><span class="sym">y</span><span class="exp">|P3P4| = k·x</span><span class="val" id="f_y"></span></div>
+              <div class="row check"><span class="sym">R′</span><span class="exp">(1+ξt)R 应等于 p+x+y</span><span class="val" id="f_Rp"></span></div>
+            </div>
+            <p class="note" id="f_identity"></p>
+          </div>
+          <div class="card">
+            <svg id="formulaStage" class="stage" viewBox="0 0 360 320" height="340"></svg>
+            <p class="sub" style="margin:14px 0 0">
+              红色虚线标出了关键长度：<b>p</b>(直线到 P2)、<b>x</b>(P2→P3)、<b>y</b>(P3→P4)，
+              它们相加正好是等效半径 <b>R′</b>。这就是代码里
+              <code class="inline">P4 = [p + x + y, 0]</code> 的几何含义。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ④ 坍缩 -->
+      <section id="collapse">
+        <h2><span class="step-no">4</span>坍缩规则：边太短时会发生什么</h2>
+        <p class="sub">当边长 L 装不下两个 R′ 时，<code class="inline">computeEffectiveT</code> 会自动降低 t，最终退化成胶囊甚至正圆。</p>
+        <div class="grid-2">
+          <div class="card">
+            <div class="controls">
+              <label><span class="k">宽 W</span><input id="c_W" type="range" min="60" max="360" value="320" /><output id="c_W_o"></output></label>
+              <label><span class="k">高 H</span><input id="c_H" type="range" min="60" max="360" value="120" /><output id="c_H_o"></output></label>
+              <label><span class="k">半径 R</span><input id="c_R" type="range" min="0" max="200" value="60" /><output id="c_R_o"></output></label>
+              <label><span class="k">平滑度 t₀</span><input id="c_t" type="range" min="0" max="1" step="0.01" value="1" /><output id="c_t_o"></output></label>
+              <label><span class="k">因子 ξ</span><input id="c_xi" type="range" min="0" max="2" step="0.01" value="1" /><output id="c_xi_o"></output></label>
+            </div>
+            <div class="formulas">
+              <div class="row"><span class="sym">R₀</span><span class="exp">clamp(R, 0, min(W,H)/2)</span><span class="val" id="c_R0"></span></div>
+              <div class="row"><span class="sym">w₀</span><span class="exp">2(1+ξt₀)R₀ 容纳阈值</span><span class="val" id="c_w0"></span></div>
+              <div class="row highlight"><span class="sym">t_横</span><span class="exp">依边长 W 生效的 t</span><span class="val" id="c_tH"></span></div>
+              <div class="row highlight"><span class="sym">t_纵</span><span class="exp">依边长 H 生效的 t</span><span class="val" id="c_tV"></span></div>
+            </div>
+            <p class="note" id="c_state"></p>
+          </div>
+          <div class="card">
+            <svg id="collapseStage" class="stage" viewBox="0 0 400 300" height="300"></svg>
+            <p class="sub" style="margin:14px 0 0">
+              试试这些极端值：把 <kbd>R</kbd> 拉到很大 → 胶囊；再让 <kbd>W</kbd>=<kbd>H</kbd> 且
+              <kbd>R≥W/2</kbd> → 正圆。横纵两个方向的 t 是<strong>独立计算</strong>的，所以扁矩形也能两头圆、上下平。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ⑤ 坐标映射 -->
+      <section id="mapping">
+        <h2><span class="step-no">5</span>局部 → 全局：一套公式覆盖四个角</h2>
+        <p class="sub">控制点只算一次（局部坐标），再用符号位 <code class="inline">sx/sy</code> 翻折、用 <code class="inline">swap</code> 交换分量贴到四个角。</p>
+        <div class="grid-2">
+          <div class="card">
+            <svg id="mapStage" class="stage" viewBox="0 0 400 320" height="320"></svg>
+            <div class="toggles">
+              <label><input type="checkbox" id="m_tl" checked /> 左上 tl (+,+)</label>
+              <label><input type="checkbox" id="m_tr" checked /> 右上 tr (−,+)</label>
+              <label><input type="checkbox" id="m_br" checked /> 右下 br (−,−)</label>
+              <label><input type="checkbox" id="m_bl" checked /> 左下 bl (+,−)</label>
+            </div>
+          </div>
+          <div class="card">
+            <p style="margin-top:0">每个角记录两组信息：</p>
+            <ul class="clean">
+              <li><b>(ox, oy)</b>：该角的直角顶点在全局的位置</li>
+              <li><b>(sx, sy)</b>：±1 的翻折符号，把局部 (x,y) 镜像到正确象限</li>
+            </ul>
+            <p>映射公式（对应 <code class="inline">trans</code>）：</p>
+            <div class="dstring" style="word-break:normal">[ ox + sx·lx , oy + sy·ly ]</div>
+            <div class="map-note">
+              <p>四个角的符号位：</p>
+              <table>
+                <thead><tr><th>角</th><th>ox</th><th>oy</th><th>sx</th><th>sy</th></tr></thead>
+                <tbody>
+                  <tr><td>tl</td><td>0</td><td>0</td><td>+1</td><td>+1</td></tr>
+                  <tr><td>tr</td><td>w</td><td>0</td><td>−1</td><td>+1</td></tr>
+                  <tr><td>br</td><td>w</td><td>h</td><td>−1</td><td>−1</td></tr>
+                  <tr><td>bl</td><td>0</td><td>h</td><td>+1</td><td>−1</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="note">
+              <strong>swap 的作用</strong>：横向控制点是「沿 x 轴」算的，但进/出某个角时方向可能是<strong>纵向</strong>，
+              这时把局部 <code class="inline">(a,b)</code> 交换成 <code class="inline">(b,a)</code> 即可复用同一套点，
+              不必重算。这正是 <code class="inline">enterIsVert</code> 参数在 <code class="inline">corner()</code> 里做的事。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ⑥ 路径逐步生成 -->
+      <section id="path">
+        <h2><span class="step-no">6</span>SVG 路径逐步生成：看 d 字符串如何长出来</h2>
+        <p class="sub">点「下一步」按命令逐段播放 <code class="inline">buildSmoothRectPath</code> 的输出，左侧高亮正在绘制的段。</p>
+        <div class="card">
+          <div class="controls" style="grid-template-columns:1fr 1fr 1fr;gap:14px">
+            <label><span class="k">W</span><input id="p_W" type="range" min="120" max="380" value="320" /><output id="p_W_o"></output></label>
+            <label><span class="k">H</span><input id="p_H" type="range" min="120" max="300" value="220" /><output id="p_H_o"></output></label>
+            <label><span class="k">R</span><input id="p_R" type="range" min="0" max="150" value="64" /><output id="p_R_o"></output></label>
+            <label><span class="k">t</span><input id="p_t" type="range" min="0" max="1" step="0.01" value="1" /><output id="p_t_o"></output></label>
+            <label><span class="k">ξ</span><input id="p_xi" type="range" min="0" max="2" step="0.01" value="1" /><output id="p_xi_o"></output></label>
+          </div>
+          <div class="grid-2" style="margin-top:18px">
+            <svg id="pathStage" class="stage" viewBox="0 0 420 320" height="320"></svg>
+            <div>
+              <div class="stepper-bar">
+                <button class="btn" id="p_prev">‹ 上一步</button>
+                <button class="btn primary" id="p_next">下一步 ›</button>
+                <button class="btn" id="p_play">▶ 自动播放</button>
+                <button class="btn" id="p_all">显示全部</button>
+                <span class="step-info">第 <b id="p_idx">0</b> / <b id="p_total">0</b> 段</span>
+              </div>
+              <div class="cmd-list" id="p_cmds"></div>
+            </div>
+          </div>
+          <div class="dstring" id="p_dstring"></div>
+          <div class="legend">
+            <span><i style="background:#0a84ff"></i> 已绘制路径</span>
+            <span><i style="background:#fab387"></i> 当前段</span>
+            <span><i class="dot" style="background:#5b3df5"></i> 贝塞尔控制点</span>
+          </div>
+          <p class="note">
+            SVG 命令速查：<kbd>M</kbd> 移动起点 · <kbd>L</kbd> 直线 · <kbd>C</kbd> 三次贝塞尔 ·
+            <kbd>A</kbd> 圆弧(此处 sweep=1 顺时针) · <kbd>Z</kbd> 闭合。
+            一个完整矩形 = 4 条边(L) + 4 个角(C·A·C)，顺时针走一圈。
+          </p>
+        </div>
+      </section>
+
+      <!-- ⑦ 代码地图 -->
+      <section id="code">
+        <h2><span class="step-no">7</span>代码地图：函数各司其职</h2>
+        <p class="sub">把上面的概念对回 <code class="inline">smoothCorner.js</code> 的函数，方便你读源码时定位。</p>
+        <div class="fnmap">
+          <div class="fn"><code>computeEffectiveT(R,t0,ξ,L)</code><span class="what">根据边长 L 决定这一方向真正生效的 t —— 第 ④ 节的坍缩逻辑。</span></div>
+          <div class="fn"><code>computeCornerSide(R,t,ξ)</code><span class="what">算一个方向的 4 个控制点(局部坐标)与 R′ —— 第 ③ 节的公式。</span></div>
+          <div class="fn"><code>buildSmoothRectPath(w,h,R,t,ξ)</code><span class="what">主入口：clamp R、分别求横纵 t、拼出整圈 SVG path —— 第 ⑥ 节。</span></div>
+          <div class="fn"><code>corner(c, enter, exit, …)</code><span class="what">输出「进入贝塞尔 + 圆弧 + 离开贝塞尔」一个角的命令片段。</span></div>
+          <div class="fn"><code>swap / trans</code><span class="what">局部→全局坐标变换的小工具 —— 第 ⑤ 节的符号翻折与分量交换。</span></div>
+          <div class="fn"><code>fmt(n)</code><span class="what">数值格式化：toFixed(4) 后去掉尾随 0，让 path 字符串更短。</span></div>
+        </div>
+        <p class="note">
+          阅读顺序建议：先 <code class="inline">buildSmoothRectPath</code> 看主流程 →
+          再看它怎么调用 <code class="inline">computeEffectiveT</code> 和 <code class="inline">computeCornerSide</code> →
+          最后钻进 <code class="inline">corner</code> 理解坐标变换。
+        </p>
+      </section>
+
+      <footer class="foot">
+        <p>本说明书实时调用项目内真实算法函数生成 · 数据随源码更新自动同步</p>
+      </footer>
+    </main>
+
+    <script type="module" src="/demo/guide.js"></script>
+  </body>
+</html>
