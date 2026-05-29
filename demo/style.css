@@ -1,0 +1,200 @@
+:root {
+  --bg: #f6f7fb;
+  --fg: #1a1d24;
+  --muted: #6b7280;
+  --line: #e6e8ef;
+  --accent: #0a84ff;
+  --accent-soft: #e0efff;
+  --warn: #ff5a5f;
+  --card: #ffffff;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 48px 24px 96px;
+}
+
+.hero h1 {
+  font-size: 32px;
+  margin: 0 0 8px;
+  letter-spacing: -0.02em;
+}
+.hero .lead {
+  margin: 0 0 32px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* 控制面板 */
+.controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 24px;
+  background: var(--card);
+  padding: 20px;
+  border: 1px solid var(--line);
+  margin-bottom: 32px;
+  border-radius: 16px;
+}
+.controls.compact {
+  margin-top: 16px;
+}
+
+.controls label {
+  display: grid;
+  grid-template-columns: 70px 1fr 48px;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.controls label > span:first-child { color: var(--fg); font-weight: 500; }
+.controls input[type='range'] { width: 100%; }
+.controls output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  color: var(--fg);
+}
+
+/* 对比展示 */
+.compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 24px;
+  margin-bottom: 48px;
+}
+.cell {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+}
+.cell h3 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.canvas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #f0f3f9 0%, #e6ecf6 100%);
+  border-radius: 12px;
+  padding: 24px;
+  min-height: 240px;
+}
+.caption {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* 两个 box 共享样式 */
+.box {
+  width: 240px;
+  height: 160px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  background: linear-gradient(135deg, #ff8a3d 0%, #ff5a5f 100%);
+  user-select: none;
+}
+.box.smooth {
+  background: linear-gradient(135deg, #0a84ff 0%, #5b3df5 100%);
+}
+
+/* 叠加对比 */
+.overlay-section {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 48px;
+}
+.overlay-section h3 { margin: 0 0 8px; font-size: 15px; }
+.overlay-section .hint {
+  font-size: 12px; color: var(--muted); margin: 0 0 16px;
+  display: flex; gap: 16px; align-items: center;
+}
+.dot {
+  display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+  margin-right: 6px; vertical-align: middle;
+}
+.dot-normal { background: var(--warn); }
+.dot-smooth { background: var(--accent); }
+
+#overlay {
+  display: block;
+  margin: 0 auto;
+  background: #fafbff;
+  border-radius: 12px;
+}
+
+/* 形态过渡 */
+.morph-section {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 48px;
+}
+.morph-section h3 { margin: 0 0 4px; font-size: 15px; }
+.morph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  background: linear-gradient(135deg, #f0f3f9 0%, #e6ecf6 100%);
+  border-radius: 12px;
+  padding: 24px;
+  margin-top: 16px;
+}
+.morph-box {
+  background: linear-gradient(135deg, #00c2a8 0%, #0a84ff 100%);
+}
+
+/* 真实场景卡片 */
+.cards-section {
+  margin-bottom: 32px;
+}
+.cards-section h3 { margin: 0 0 16px; font-size: 15px; }
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+.card {
+  background: linear-gradient(180deg, #ffffff, #f3f6fc);
+  padding: 20px 22px;
+  min-height: 140px;
+  border: 1px solid var(--line);
+}
+.card h4 { margin: 0 0 6px; font-size: 16px; }
+.card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+.foot {
+  margin-top: 24px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+.foot a { color: var(--accent); text-decoration: none; }
+.foot a:hover { text-decoration: underline; }

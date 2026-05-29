@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>平滑圆角 Smooth Corner · Demo</title>
+    <link rel="stylesheet" href="/demo/style.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <h1>Smooth Corner · 平滑圆角</h1>
+        <p class="lead">
+          基于 G2 连续的圆弧 + 三次贝塞尔曲线组合，让圆角矩形的曲率连续过渡，看起来更自然。
+        </p>
+      </header>
+
+      <!-- 控制面板 -->
+      <section class="controls">
+        <label>
+          <span>圆角 R</span>
+          <input id="radius" type="range" min="0" max="120" value="32" />
+          <output id="radiusOut">32</output>
+        </label>
+        <label>
+          <span>平滑度 t</span>
+          <input id="smoothness" type="range" min="0" max="1" step="0.01" value="1" />
+          <output id="smoothnessOut">1</output>
+        </label>
+        <label>
+          <span>平滑因子 ξ</span>
+          <input id="xi" type="range" min="0" max="2" step="0.01" value="1" />
+          <output id="xiOut">1</output>
+        </label>
+        <label>
+          <span>宽度 W</span>
+          <input id="boxW" type="range" min="80" max="360" value="240" />
+          <output id="boxWOut">240</output>
+        </label>
+        <label>
+          <span>高度 H</span>
+          <input id="boxH" type="range" min="80" max="360" value="160" />
+          <output id="boxHOut">160</output>
+        </label>
+      </section>
+
+      <!-- 对比展示 -->
+      <section class="compare">
+        <article class="cell">
+          <h3>普通圆角 (border-radius)</h3>
+          <div class="canvas">
+            <div id="normalBox" class="box normal">
+              <span>border-radius</span>
+            </div>
+          </div>
+          <p class="caption">G1 连续：圆弧与直线相切但曲率有跳变</p>
+        </article>
+
+        <article class="cell">
+          <h3>平滑圆角 (smooth corner)</h3>
+          <div class="canvas">
+            <smooth-corner-box id="smoothBox" radius="32" smoothness="1" xi="1" class="box smooth">
+              <span>smooth-corner</span>
+            </smooth-corner-box>
+          </div>
+          <p class="caption">G2 连续：圆弧两侧加贝塞尔，曲率连续过渡</p>
+        </article>
+      </section>
+
+      <!-- 叠加比较 -->
+      <section class="overlay-section">
+        <h3>轮廓叠加对比</h3>
+        <p class="hint">
+          <span class="dot dot-normal"></span> 普通圆角
+          <span class="dot dot-smooth"></span> 平滑圆角
+        </p>
+        <svg id="overlay" viewBox="0 0 400 280" width="400" height="280" aria-label="轮廓对比">
+          <path id="overlayNormal" fill="none" stroke="#ff5a5f" stroke-width="2" />
+          <path id="overlaySmooth" fill="none" stroke="#0a84ff" stroke-width="2" />
+        </svg>
+      </section>
+
+      <!-- 形态演示：矩形 → 胶囊 → 正圆 -->
+      <section class="morph-section">
+        <h3>形态过渡：矩形 ↔ 胶囊 ↔ 正圆</h3>
+        <p class="caption">改变下方滑块，观察 R、W、H 的极端值如何让平滑圆角自然过渡。</p>
+        <div class="morph">
+          <smooth-corner-box id="morphBox" radius="60" smoothness="1" xi="1" class="box morph-box">
+            <span>FAB</span>
+          </smooth-corner-box>
+        </div>
+        <div class="controls compact">
+          <label>
+            <span>W</span>
+            <input id="morphW" type="range" min="100" max="400" value="320" />
+            <output id="morphWOut">320</output>
+          </label>
+          <label>
+            <span>H</span>
+            <input id="morphH" type="range" min="100" max="320" value="100" />
+            <output id="morphHOut">100</output>
+          </label>
+          <label>
+            <span>R</span>
+            <input id="morphR" type="range" min="0" max="200" value="60" />
+            <output id="morphROut">60</output>
+          </label>
+        </div>
+      </section>
+
+      <!-- 多卡片场景示例 -->
+      <section class="cards-section">
+        <h3>真实场景：使用 applySmoothCorner 包装任意元素</h3>
+        <div class="cards">
+          <div class="card js-smooth">
+            <h4>Card A</h4>
+            <p>这是普通的 div，通过 JS API 应用平滑圆角。</p>
+          </div>
+          <div class="card js-smooth">
+            <h4>Card B</h4>
+            <p>不需要修改结构，可以直接「裁」成平滑圆角。</p>
+          </div>
+          <div class="card js-smooth">
+            <h4>Card C</h4>
+            <p>支持响应尺寸变化（ResizeObserver）。</p>
+          </div>
+        </div>
+      </section>
+
+      <footer class="foot">
+        <p>
+          推导参考：
+          <a href="https://github.com/JaceThings/Lisse/wiki/Corner-Shapes-Comparison" target="_blank" rel="noopener">
+            Lisse · Corner Shapes Comparison
+          </a>
+        </p>
+      </footer>
+    </main>
+
+    <script type="module" src="/demo/main.js"></script>
+  </body>
+</html>
